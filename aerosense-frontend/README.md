@@ -62,6 +62,13 @@ To create a production build:
 npm run build
 ```
 
+For local development, the app defaults to `/`.
+For a deployment under a subpath such as GitHub Pages or a reverse proxy, set the base path in a `.env` file:
+
+```bash
+VITE_BASE_PATH=/Aerosense
+```
+
 ## Technologies
 
 * React
