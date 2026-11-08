@@ -89,12 +89,15 @@ export default function App() {
   ).length;
 
   function openRename() {
+    if (!selectedDevice) {
+      return;
+    }
     setNewName(selectedDevice.name);
     setRenameOpen(true);
   }
 
   function saveRename() {
-    if (!newName.trim()) {
+    if (!selectedDevice || !newName.trim()) {
       return;
     }
 
@@ -109,6 +112,9 @@ export default function App() {
   }
 
   function saveHumiditySettings(config: HumidityControlConfig) {
+    if (!selectedDevice) {
+      return;
+    }
     setDevices((currentDevices) =>
       currentDevices.map((device) =>
         device.id === selectedDevice.id
@@ -123,6 +129,9 @@ export default function App() {
   }
 
   function updateMockHumidity(humidity: number) {
+    if (!selectedDevice) {
+      return;
+    }
     setDevices((currentDevices) =>
       currentDevices.map((device) =>
         device.id === selectedDevice.id
@@ -136,9 +145,53 @@ export default function App() {
     );
   }
 
+  function deleteDevice(device: Device) {
+    const confirmed = window.confirm(
+      `Delete "${device.name}" (${device.id}) from this browser?`
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    const remainingDevices = devices.filter(
+      (currentDevice) => currentDevice.id !== device.id
+    );
+    setDevices(remainingDevices);
+
+    if (selectedDeviceId === device.id) {
+      setSelectedDeviceId(remainingDevices[0]?.id ?? "");
+    }
+    setRenameOpen(false);
+    setHumiditySettingsOpen(false);
+  }
+
   function addMockDevice(name: string, location: string) {
     const randomValue = (minimum: number, maximum: number, decimals = 0) =>
       Number((minimum + Math.random() * (maximum - minimum)).toFixed(decimals));
+    const airQualityProfiles = [
+      {
+        airQuality: "Good" as const,
+        co2: [420, 900],
+        pm25: [2, 11],
+        pm10: [5, 50],
+      },
+      {
+        airQuality: "Moderate" as const,
+        co2: [1100, 1800],
+        pm25: [15, 30],
+        pm10: [60, 120],
+      },
+      {
+        airQuality: "Poor" as const,
+        co2: [2100, 3000],
+        pm25: [40, 80],
+        pm10: [160, 300],
+      },
+    ];
+    const profile =
+      airQualityProfiles[
+        Math.floor(Math.random() * airQualityProfiles.length)
+      ];
     const nextId = devices.reduce((highestId, device) => {
       const match = /^AS-(\d+)$/.exec(device.id);
       return match ? Math.max(highestId, Number(match[1])) : highestId;
@@ -148,12 +201,12 @@ export default function App() {
       name,
       location,
       online: true,
-      co2: randomValue(420, 650),
-      pm25: randomValue(2, 10, 1),
-      pm10: randomValue(5, 18, 1),
+      co2: randomValue(profile.co2[0], profile.co2[1]),
+      pm25: randomValue(profile.pm25[0], profile.pm25[1], 1),
+      pm10: randomValue(profile.pm10[0], profile.pm10[1], 1),
       temperature: randomValue(21, 24, 1),
       humidity: randomValue(45, 55, 1),
-      airQuality: "Good",
+      airQuality: profile.airQuality,
       lastUpdated: "Mock readings · Just now",
       humidityControlMode: "unknown",
       humidificationAvailable: null,
@@ -314,30 +367,54 @@ export default function App() {
               </div>
             )}
             {activePage === "Dashboard" && (
-              <DashboardPage
-                filteredDevices={filteredDevices}
-                selectedDevice={selectedDevice}
-                search={search}
-                darkMode={darkMode}
-                totalDevices={totalDevices}
-                onlineDevices={onlineDevices}
-                warningDevices={warningDevices}
-                onSearchChange={setSearch}
-                onSelectDevice={setSelectedDeviceId}
-                onRenameDevice={openRename}
-                onMockHumidityChange={updateMockHumidity}
-                onConfigureHumidity={() => {
-                  setSettingsMessage("");
-                  setHumiditySettingsOpen(true);
-                }}
-                settingsMessage={settingsMessage}
-              />
+              selectedDevice ? (
+                <DashboardPage
+                  filteredDevices={filteredDevices}
+                  selectedDevice={selectedDevice}
+                  search={search}
+                  darkMode={darkMode}
+                  totalDevices={totalDevices}
+                  onlineDevices={onlineDevices}
+                  warningDevices={warningDevices}
+                  onSearchChange={setSearch}
+                  onSelectDevice={setSelectedDeviceId}
+                  onRenameDevice={openRename}
+                  onMockHumidityChange={updateMockHumidity}
+                  onConfigureHumidity={() => {
+                    setSettingsMessage("");
+                    setHumiditySettingsOpen(true);
+                  }}
+                  settingsMessage={settingsMessage}
+                />
+              ) : (
+                <section className={`rounded-2xl border p-8 text-center ${
+                  darkMode ? "border-slate-800 bg-slate-900" : "border-slate-200 bg-white"
+                }`}>
+                  <h3 className={`text-xl font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
+                    No devices to display
+                  </h3>
+                  <p className={`mt-2 text-sm ${secondaryText}`}>
+                    Add a test device to continue your presentation.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActivePage("Devices");
+                      setAddDeviceOpen(true);
+                    }}
+                    className="mt-5 min-h-11 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                  >
+                    Add test device
+                  </button>
+                </section>
+              )
             )}
             {activePage === "Devices" && (
               <DevicesPage
                 devices={devices}
                 darkMode={darkMode}
                 onAddDevice={() => setAddDeviceOpen(true)}
+                onDeleteDevice={deleteDevice}
                 onSelectDevice={(deviceId) => {
                   setSelectedDeviceId(deviceId);
                   setActivePage("Dashboard");
@@ -389,7 +466,7 @@ export default function App() {
         </nav>
       </div>
 
-      {renameOpen && (
+      {renameOpen && selectedDevice && (
         <RenameDeviceModal
           device={selectedDevice}
           darkMode={darkMode}
@@ -406,7 +483,7 @@ export default function App() {
           onAdd={addMockDevice}
         />
       )}
-      {humiditySettingsOpen && (
+      {humiditySettingsOpen && selectedDevice && (
         <HumidityControlModal
           device={selectedDevice}
           darkMode={darkMode}

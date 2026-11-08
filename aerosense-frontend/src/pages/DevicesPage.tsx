@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import type { Device } from "../types/device";
 import { getAirQualityClass, getStatusDot } from "../utils/devicePresentation";
 import { getHumidityStatus, hasHumidityAlert } from "../utils/humidityControl";
@@ -8,6 +8,7 @@ type DevicesPageProps = {
   darkMode: boolean;
   onAddDevice: () => void;
   onSelectDevice: (deviceId: string) => void;
+  onDeleteDevice: (device: Device) => void;
 };
 
 export default function DevicesPage({
@@ -15,6 +16,7 @@ export default function DevicesPage({
   darkMode,
   onAddDevice,
   onSelectDevice,
+  onDeleteDevice,
 }: DevicesPageProps) {
   const secondaryText = darkMode ? "text-slate-400" : "text-slate-500";
   const cardBackground = darkMode
@@ -47,38 +49,68 @@ export default function DevicesPage({
         Test devices are created locally in this page and do not connect to hardware.
       </p>
 
+      {devices.length === 0 && (
+        <div className={`mb-4 rounded-2xl border p-6 text-center ${cardBackground}`}>
+          <p className={`font-semibold ${darkMode ? "text-white" : "text-slate-900"}`}>
+            No devices yet
+          </p>
+          <p className={`mt-1 text-sm ${secondaryText}`}>
+            Add a test device to continue your presentation.
+          </p>
+        </div>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {devices.map((device) => (
-          <button
+          <article
             key={device.id}
-            type="button"
-            onClick={() => onSelectDevice(device.id)}
-            className={`min-w-0 rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 sm:p-5 ${cardBackground}`}
+            className={`min-w-0 rounded-2xl border p-4 shadow-sm sm:p-5 ${cardBackground}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span
-                className={`flex items-center gap-2 text-xs font-medium ${
-                  device.online ? "text-emerald-500" : secondaryText
+              <div className="flex items-center gap-2">
+                <span
+                  className={`flex items-center gap-2 text-xs font-medium ${
+                    device.online ? "text-emerald-500" : secondaryText
+                  }`}
+                >
+                  <span className={`h-2.5 w-2.5 rounded-full ${getStatusDot(device.online)}`} />
+                  {device.online ? "Online" : "Offline"}
+                </span>
+                <span
+                  className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-medium sm:px-3 sm:text-xs ${getAirQualityClass(
+                    device.airQuality,
+                    darkMode
+                  )}`}
+                >
+                  {device.airQuality}
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label={`Delete ${device.name}`}
+                title="Delete device"
+                onClick={() => onDeleteDevice(device)}
+                className={`flex min-h-11 min-w-11 items-center justify-center rounded-lg border transition ${
+                  darkMode
+                    ? "border-slate-700 text-slate-400 hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300"
+                    : "border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                 }`}
               >
-                <span className={`h-2.5 w-2.5 rounded-full ${getStatusDot(device.online)}`} />
-                {device.online ? "Online" : "Offline"}
-              </span>
-              <span
-                className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-medium sm:px-3 sm:text-xs ${getAirQualityClass(
-                  device.airQuality,
-                  darkMode
-                )}`}
-              >
-                {device.airQuality}
-              </span>
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
 
-            <h4 className={`mt-4 break-words text-lg font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
-              {device.name}
-            </h4>
-            <p className={`mt-1 text-sm ${secondaryText}`}>{device.id}</p>
-            <p className={`mt-1 text-sm ${secondaryText}`}>{device.location}</p>
+            <button
+              type="button"
+              onClick={() => onSelectDevice(device.id)}
+              className="mt-4 block w-full rounded-lg text-left transition hover:opacity-80"
+            >
+              <h4 className={`break-words text-lg font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
+                {device.name}
+              </h4>
+              <p className={`mt-1 text-sm ${secondaryText}`}>{device.id}</p>
+              <p className={`mt-1 text-sm ${secondaryText}`}>{device.location}</p>
+            </button>
 
             <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3">
               <div className={`rounded-xl p-3 ${darkMode ? "bg-slate-950" : "bg-slate-50"}`}>
@@ -144,7 +176,7 @@ export default function DevicesPage({
             <p className={`mt-1 break-words text-xs ${secondaryText}`}>
               Sensor health: {device.sensorHealth} · Appliance health: {device.applianceHealth}
             </p>
-          </button>
+          </article>
         ))}
       </div>
     </section>
