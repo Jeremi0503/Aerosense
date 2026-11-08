@@ -1,6 +1,9 @@
 import { useRef, useState } from "react";
 import type { BluetoothLEDevice, BluetoothNavigator } from "../types/bluetooth";
-import type { Device } from "../types/device";
+import {
+  DEFAULT_HUMIDITY_CONTROL_CONFIG,
+  type Device,
+} from "../types/device";
 
 type UseBluetoothDevicesOptions = {
   onDeviceConnected: (device: Device) => void;
@@ -56,17 +59,14 @@ export default function useBluetoothDevices({
         humidity: null,
         airQuality: "Unknown",
         lastUpdated: "Connected via Bluetooth",
-        humidityControl: {
-          applianceType: "none",
-          automaticEnabled: false,
-          activationHumidity: 40,
-          shutdownHumidity: 45,
-          highHumidityLimit: null,
-          confirmationPeriodSeconds: 300,
-          requiredConsecutiveReadings: 3,
-          minimumOffTimeMinutes: 10,
-          maximumRuntimeMinutes: 120,
-        },
+        humidityControlMode: "unknown",
+        humidificationAvailable: null,
+        dehumidificationAvailable: null,
+        humidificationStatus: "unknown",
+        dehumidificationStatus: "unknown",
+        sensorHealth: "unknown",
+        applianceHealth: "unknown",
+        humidityControl: { ...DEFAULT_HUMIDITY_CONTROL_CONFIG },
       });
 
       if (!bluetoothListeners.current.has(bluetoothDevice)) {

@@ -1,5 +1,5 @@
 import type { Device } from "../types/device";
-import { hasHighHumidityAlert } from "../utils/humidityControl";
+import { getHumidityStatus, hasHumidityAlert } from "../utils/humidityControl";
 
 type AlertsPageProps = {
   devices: Device[];
@@ -20,7 +20,7 @@ export default function AlertsPage({
     (device) =>
       device.airQuality === "Moderate" ||
       device.airQuality === "Poor" ||
-      hasHighHumidityAlert(device)
+    hasHumidityAlert(device)
   );
 
   return (
@@ -63,12 +63,12 @@ export default function AlertsPage({
                     air quality.
                   </p>
                 ) : null}
-                {hasHighHumidityAlert(device) && (
+                {hasHumidityAlert(device) && (
                   <p className={`mt-3 break-words text-sm ${darkMode ? "text-amber-300" : "text-amber-700"}`}>
-                    Relative humidity ({device.humidity}% RH) reached the
-                    configured high-humidity safety limit (
-                    {device.humidityControl.highHumidityLimit}% RH). Device-side
-                    shutdown is not connected in this prototype.
+                    Relative humidity ({device.humidity}% RH) is{" "}
+                    {getHumidityStatus(device) === "Too Dry" ? "below" : "above"}{" "}
+                    this device&apos;s configured operating range. This
+                    browser-only prototype cannot change appliance state.
                   </p>
                 )}
               </div>
@@ -91,7 +91,7 @@ export default function AlertsPage({
               No active alerts
             </h4>
             <p className={`mt-1 text-sm ${secondaryText}`}>
-              No air-quality or configured high-humidity alerts are active.
+              No air-quality or configured humidity-threshold alerts are active.
             </p>
           </div>
         )}

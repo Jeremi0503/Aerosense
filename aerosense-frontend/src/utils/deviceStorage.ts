@@ -1,8 +1,16 @@
 import { initialDevices } from "../data/devices";
-import type { AirQuality, Device, HumidityControlConfig } from "../types/device";
+import {
+  DEFAULT_HUMIDITY_CONTROL_CONFIG,
+  type ApplianceState,
+  type Device,
+  type DeviceHealth,
+  type HumidityControlConfig,
+  type HumidityControlMode,
+} from "../types/device";
 import { validateHumidityControlConfig } from "./humidityControl";
 
-const DEVICE_STORAGE_KEY = "airosense-devices-v1";
+const DEVICE_STORAGE_KEY = "airosense-devices-v2";
+const LEGACY_DEVICE_STORAGE_KEY = "airosense-devices-v1";
 
 export type StoredDeviceState = {
   devices: Device[];
@@ -29,24 +37,22 @@ function isHumidityControlConfig(
     return false;
   }
 
-  const applianceType = value.applianceType;
   const automaticEnabled = value.automaticEnabled;
-  const activationHumidity = value.activationHumidity;
-  const shutdownHumidity = value.shutdownHumidity;
-  const highHumidityLimit = value.highHumidityLimit;
+  const lowHumidityActivation = value.lowHumidityActivation;
+  const humidificationStop = value.humidificationStop;
+  const dehumidificationStop = value.dehumidificationStop;
+  const highHumidityActivation = value.highHumidityActivation;
   const confirmationPeriodSeconds = value.confirmationPeriodSeconds;
   const requiredConsecutiveReadings = value.requiredConsecutiveReadings;
   const minimumOffTimeMinutes = value.minimumOffTimeMinutes;
   const maximumRuntimeMinutes = value.maximumRuntimeMinutes;
 
   if (
-    (applianceType !== "humidifier" &&
-      applianceType !== "dehumidifier" &&
-      applianceType !== "none") ||
     typeof automaticEnabled !== "boolean" ||
-    !isFiniteNumber(activationHumidity) ||
-    !isFiniteNumber(shutdownHumidity) ||
-    (highHumidityLimit !== null && !isFiniteNumber(highHumidityLimit)) ||
+    !isFiniteNumber(lowHumidityActivation) ||
+    !isFiniteNumber(humidificationStop) ||
+    !isFiniteNumber(dehumidificationStop) ||
+    !isFiniteNumber(highHumidityActivation) ||
     !isFiniteNumber(confirmationPeriodSeconds) ||
     !isFiniteNumber(requiredConsecutiveReadings) ||
     !isFiniteNumber(minimumOffTimeMinutes) ||
@@ -56,11 +62,11 @@ function isHumidityControlConfig(
   }
 
   const config: HumidityControlConfig = {
-    applianceType,
     automaticEnabled,
-    activationHumidity,
-    shutdownHumidity,
-    highHumidityLimit,
+    lowHumidityActivation,
+    humidificationStop,
+    dehumidificationStop,
+    highHumidityActivation,
     confirmationPeriodSeconds,
     requiredConsecutiveReadings,
     minimumOffTimeMinutes,
@@ -70,36 +76,161 @@ function isHumidityControlConfig(
   return validateHumidityControlConfig(config) === null;
 }
 
-function isDevice(value: unknown): value is Device {
+function migrateLegacyHumidityControlConfig(
+  value: unknown
+): HumidityControlConfig | null {
   if (!isRecord(value)) {
-    return false;
+    return null;
   }
 
-  const airQuality = value.airQuality as AirQuality;
+  const applianceType = value.applianceType;
+  if (
+    applianceType !== "humidifier" &&
+    applianceType !== "dehumidifier" &&
+    applianceType !== "none"
+  ) {
+    return null;
+  }
+
+  const activationHumidity = value.activationHumidity;
+  const shutdownHumidity = value.shutdownHumidity;
+  const highHumidityLimit = value.highHumidityLimit;
+  const confirmationPeriodSeconds = value.confirmationPeriodSeconds;
+  const requiredConsecutiveReadings = value.requiredConsecutiveReadings;
+  const minimumOffTimeMinutes = value.minimumOffTimeMinutes;
+  const maximumRuntimeMinutes = value.maximumRuntimeMinutes;
+  if (
+    typeof value.automaticEnabled !== "boolean" ||
+    !isFiniteNumber(activationHumidity) ||
+    !isFiniteNumber(shutdownHumidity) ||
+    (highHumidityLimit !== null && !isFiniteNumber(highHumidityLimit)) ||
+    !isFiniteNumber(confirmationPeriodSeconds) ||
+    !isFiniteNumber(requiredConsecutiveReadings) ||
+    !isFiniteNumber(minimumOffTimeMinutes) ||
+    !isFiniteNumber(maximumRuntimeMinutes)
+  ) {
+    return null;
+  }
+
+  const config: HumidityControlConfig = {
+    ...DEFAULT_HUMIDITY_CONTROL_CONFIG,
+    automaticEnabled: applianceType === "none" ? false : value.automaticEnabled,
+    confirmationPeriodSeconds,
+    requiredConsecutiveReadings,
+    minimumOffTimeMinutes,
+    maximumRuntimeMinutes,
+  };
+
+  if (applianceType === "humidifier") {
+    config.lowHumidityActivation = activationHumidity;
+    config.humidificationStop = shutdownHumidity;
+  }
+  if (applianceType === "dehumidifier") {
+    config.highHumidityActivation = activationHumidity;
+    config.dehumidificationStop = shutdownHumidity;
+  }
+
+  return validateHumidityControlConfig(config) === null ? config : null;
+}
+
+function isHumidityControlMode(value: unknown): value is HumidityControlMode {
   return (
-    typeof value.id === "string" &&
-    value.id.length > 0 &&
-    typeof value.name === "string" &&
-    typeof value.location === "string" &&
-    typeof value.online === "boolean" &&
-    isNullableNumber(value.co2) &&
-    isNullableNumber(value.pm25) &&
-    isNullableNumber(value.pm10) &&
-    isNullableNumber(value.temperature) &&
-    isNullableNumber(value.humidity) &&
-    (airQuality === "Good" ||
-      airQuality === "Moderate" ||
-      airQuality === "Poor" ||
-      airQuality === "Unknown") &&
-    typeof value.lastUpdated === "string" &&
-    isHumidityControlConfig(value.humidityControl)
+    value === "idle" ||
+    value === "humidifying" ||
+    value === "dehumidifying" ||
+    value === "disabled" ||
+    value === "fault" ||
+    value === "unknown"
   );
+}
+
+function isApplianceState(value: unknown): value is ApplianceState {
+  return value === "on" || value === "off" || value === "unknown";
+}
+
+function isDeviceHealth(value: unknown): value is DeviceHealth {
+  return value === "ok" || value === "fault" || value === "unknown";
+}
+
+function isAvailability(value: unknown): value is boolean | null {
+  return value === null || typeof value === "boolean";
+}
+
+function migrateDevice(value: unknown): Device | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const humidityControl =
+    isHumidityControlConfig(value.humidityControl)
+      ? value.humidityControl
+      : migrateLegacyHumidityControlConfig(value.humidityControl);
+  const airQuality = value.airQuality;
+  if (
+    typeof value.id !== "string" ||
+    value.id.length === 0 ||
+    typeof value.name !== "string" ||
+    typeof value.location !== "string" ||
+    typeof value.online !== "boolean" ||
+    !isNullableNumber(value.co2) ||
+    !isNullableNumber(value.pm25) ||
+    !isNullableNumber(value.pm10) ||
+    !isNullableNumber(value.temperature) ||
+    !isNullableNumber(value.humidity) ||
+    (airQuality !== "Good" &&
+      airQuality !== "Moderate" &&
+      airQuality !== "Poor" &&
+      airQuality !== "Unknown") ||
+    typeof value.lastUpdated !== "string" ||
+    humidityControl === null
+  ) {
+    return null;
+  }
+
+  return {
+    id: value.id,
+    name: value.name,
+    location: value.location,
+    online: value.online,
+    co2: value.co2,
+    pm25: value.pm25,
+    pm10: value.pm10,
+    temperature: value.temperature,
+    humidity: value.humidity,
+    airQuality,
+    lastUpdated: value.lastUpdated,
+    humidityControl,
+    humidityControlMode: isHumidityControlMode(value.humidityControlMode)
+      ? value.humidityControlMode
+      : "unknown",
+    humidificationAvailable: isAvailability(value.humidificationAvailable)
+      ? value.humidificationAvailable
+      : null,
+    dehumidificationAvailable: isAvailability(value.dehumidificationAvailable)
+      ? value.dehumidificationAvailable
+      : null,
+    humidificationStatus: isApplianceState(value.humidificationStatus)
+      ? value.humidificationStatus
+      : "unknown",
+    dehumidificationStatus: isApplianceState(value.dehumidificationStatus)
+      ? value.dehumidificationStatus
+      : "unknown",
+    sensorHealth: isDeviceHealth(value.sensorHealth)
+      ? value.sensorHealth
+      : "unknown",
+    applianceHealth: isDeviceHealth(value.applianceHealth)
+      ? value.applianceHealth
+      : "unknown",
+  };
 }
 
 export function loadStoredDevices(): StoredDeviceState {
   let serialized: string | null;
   try {
     serialized = localStorage.getItem(DEVICE_STORAGE_KEY);
+    if (serialized === null) {
+      serialized = localStorage.getItem(LEGACY_DEVICE_STORAGE_KEY);
+    }
   } catch {
     return {
       devices: initialDevices,
@@ -124,10 +255,19 @@ export function loadStoredDevices(): StoredDeviceState {
     };
   }
 
+  if (!Array.isArray(parsed)) {
+    return {
+      devices: initialDevices,
+      error:
+        "Saved device data is invalid. It has been preserved; choose Replace saved data to start over.",
+      recoveryAction: "replace",
+    };
+  }
+
+  const devices = parsed.map(migrateDevice);
   if (
-    !Array.isArray(parsed) ||
-    !parsed.every(isDevice) ||
-    new Set(parsed.map((device) => device.id)).size !== parsed.length
+    devices.some((device) => device === null) ||
+    new Set(devices.map((device) => device?.id)).size !== devices.length
   ) {
     return {
       devices: initialDevices,
@@ -137,7 +277,14 @@ export function loadStoredDevices(): StoredDeviceState {
     };
   }
 
-  return { devices: parsed, error: null, recoveryAction: null };
+  const validDevices = devices.filter(
+    (device): device is Device => device !== null
+  );
+  return {
+    devices: validDevices,
+    error: null,
+    recoveryAction: null,
+  };
 }
 
 export function saveStoredDevices(devices: Device[]): string | null {

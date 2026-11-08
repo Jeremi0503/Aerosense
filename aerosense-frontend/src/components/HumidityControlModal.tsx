@@ -1,9 +1,5 @@
 import { useState } from "react";
-import type {
-  ApplianceType,
-  Device,
-  HumidityControlConfig,
-} from "../types/device";
+import type { Device, HumidityControlConfig } from "../types/device";
 import { validateHumidityControlConfig } from "../utils/humidityControl";
 
 type HumidityControlModalProps = {
@@ -12,36 +8,6 @@ type HumidityControlModalProps = {
   onClose: () => void;
   onSave: (config: HumidityControlConfig) => void;
 };
-
-function configurationForAppliance(
-  config: HumidityControlConfig,
-  applianceType: ApplianceType
-): HumidityControlConfig {
-  if (applianceType === "humidifier") {
-    return {
-      ...config,
-      applianceType,
-      activationHumidity: 40,
-      shutdownHumidity: 45,
-      highHumidityLimit: null,
-    };
-  }
-  if (applianceType === "dehumidifier") {
-    return {
-      ...config,
-      applianceType,
-      activationHumidity: 60,
-      shutdownHumidity: 55,
-      highHumidityLimit: null,
-    };
-  }
-  return {
-    ...config,
-    applianceType,
-    automaticEnabled: false,
-    highHumidityLimit: null,
-  };
-}
 
 export default function HumidityControlModal({
   device,
@@ -59,7 +25,15 @@ export default function HumidityControlModal({
   }`;
 
   function updateNumber(
-    field: keyof HumidityControlConfig,
+    field:
+      | "lowHumidityActivation"
+      | "humidificationStop"
+      | "dehumidificationStop"
+      | "highHumidityActivation"
+      | "confirmationPeriodSeconds"
+      | "requiredConsecutiveReadings"
+      | "minimumOffTimeMinutes"
+      | "maximumRuntimeMinutes",
     value: string
   ) {
     const parsed = value === "" ? Number.NaN : Number(value);
@@ -112,33 +86,12 @@ export default function HumidityControlModal({
         <p className={`mt-4 rounded-xl p-3 text-sm ${
           darkMode ? "bg-amber-500/10 text-amber-200" : "bg-amber-50 text-amber-800"
         }`}>
-          These settings are saved in this browser only. There is no backend or
-          firmware connection, so saving will not control an appliance.
-          Confirm the installed appliance and switching hardware before
-          enabling device-side control.
+          Prototype only: settings are saved in this browser. No ESP32,
+          backend, sensor feedback, or appliance is connected, so this setting
+          does not activate either function.
         </p>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className={`text-sm font-medium ${darkMode ? "text-slate-200" : "text-slate-700"}`}>
-            Assigned appliance
-            <select
-              value={config.applianceType}
-              onChange={(event) =>
-                setConfig((current) =>
-                  configurationForAppliance(
-                    current,
-                    event.target.value as ApplianceType
-                  )
-                )
-              }
-              className={inputClass}
-            >
-              <option value="none">None / not confirmed</option>
-              <option value="humidifier">Humidifier</option>
-              <option value="dehumidifier">Dehumidifier</option>
-            </select>
-          </label>
-
           <label className={`flex min-h-11 items-center gap-3 rounded-lg border p-3 text-sm sm:self-end ${
             darkMode
               ? "border-slate-700 text-slate-200"
@@ -147,7 +100,6 @@ export default function HumidityControlModal({
             <input
               type="checkbox"
               checked={config.automaticEnabled}
-              disabled={config.applianceType === "none"}
               onChange={(event) =>
                 setConfig((current) => ({
                   ...current,
@@ -155,55 +107,57 @@ export default function HumidityControlModal({
                 }))
               }
             />
-            Automatic control enabled
+            Automatic control policy enabled
           </label>
 
-          {config.applianceType !== "none" && (
-            <>
-              <label className={`text-sm font-medium ${darkMode ? "text-slate-200" : "text-slate-700"}`}>
-                {config.applianceType === "humidifier"
-                  ? "Start below (% RH)"
-                  : "Start above (% RH)"}
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.1"
-                  value={Number.isFinite(config.activationHumidity) ? config.activationHumidity : ""}
-                  onChange={(event) => updateNumber("activationHumidity", event.target.value)}
-                  className={inputClass}
-                />
-              </label>
-
-              <label className={`text-sm font-medium ${darkMode ? "text-slate-200" : "text-slate-700"}`}>
-                Stop at (% RH)
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.1"
-                  value={Number.isFinite(config.shutdownHumidity) ? config.shutdownHumidity : ""}
-                  onChange={(event) => updateNumber("shutdownHumidity", event.target.value)}
-                  className={inputClass}
-                />
-              </label>
-
-              {config.applianceType === "humidifier" && (
-                <label className={`text-sm font-medium ${darkMode ? "text-slate-200" : "text-slate-700"}`}>
-                  High-humidity safety limit (% RH)
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="0.1"
-                    value={config.highHumidityLimit ?? ""}
-                    onChange={(event) => updateNumber("highHumidityLimit", event.target.value)}
-                    className={inputClass}
-                  />
-                </label>
-              )}
-            </>
-          )}
+          <label className={`text-sm font-medium ${darkMode ? "text-slate-200" : "text-slate-700"}`}>
+            Start humidifying below (% RH)
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.1"
+              value={Number.isFinite(config.lowHumidityActivation) ? config.lowHumidityActivation : ""}
+              onChange={(event) => updateNumber("lowHumidityActivation", event.target.value)}
+              className={inputClass}
+            />
+          </label>
+          <label className={`text-sm font-medium ${darkMode ? "text-slate-200" : "text-slate-700"}`}>
+            Stop humidifying at (% RH)
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.1"
+              value={Number.isFinite(config.humidificationStop) ? config.humidificationStop : ""}
+              onChange={(event) => updateNumber("humidificationStop", event.target.value)}
+              className={inputClass}
+            />
+          </label>
+          <label className={`text-sm font-medium ${darkMode ? "text-slate-200" : "text-slate-700"}`}>
+            Stop dehumidifying at (% RH)
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.1"
+              value={Number.isFinite(config.dehumidificationStop) ? config.dehumidificationStop : ""}
+              onChange={(event) => updateNumber("dehumidificationStop", event.target.value)}
+              className={inputClass}
+            />
+          </label>
+          <label className={`text-sm font-medium ${darkMode ? "text-slate-200" : "text-slate-700"}`}>
+            Start dehumidifying above (% RH)
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.1"
+              value={Number.isFinite(config.highHumidityActivation) ? config.highHumidityActivation : ""}
+              onChange={(event) => updateNumber("highHumidityActivation", event.target.value)}
+              className={inputClass}
+            />
+          </label>
 
           <label className={`text-sm font-medium ${darkMode ? "text-slate-200" : "text-slate-700"}`}>
             Confirmation period (seconds)

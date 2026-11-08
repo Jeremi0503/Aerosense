@@ -6,9 +6,14 @@ import AddMockDeviceModal from "./components/AddMockDeviceModal";
 import HumidityControlModal from "./components/HumidityControlModal";
 import RenameDeviceModal from "./components/RenameDeviceModal";
 import { initialDevices } from "./data/devices";
-import type { AppPage, Device, HumidityControlConfig } from "./types/device";
+import {
+  DEFAULT_HUMIDITY_CONTROL_CONFIG,
+  type AppPage,
+  type Device,
+  type HumidityControlConfig,
+} from "./types/device";
 import { loadStoredDevices, saveStoredDevices } from "./utils/deviceStorage";
-import { hasHighHumidityAlert } from "./utils/humidityControl";
+import { hasHumidityAlert } from "./utils/humidityControl";
 
 const pages: AppPage[] = ["Dashboard", "Devices", "Alerts"];
 
@@ -80,7 +85,7 @@ export default function App() {
     (device) =>
       device.airQuality === "Moderate" ||
       device.airQuality === "Poor" ||
-      hasHighHumidityAlert(device)
+    hasHumidityAlert(device)
   ).length;
 
   function openRename() {
@@ -112,9 +117,23 @@ export default function App() {
       )
     );
     setSettingsMessage(
-      "Humidity settings updated in this browser only. No device or appliance was changed."
+      "Settings saved in this browser only. No device or appliance was changed."
     );
     setHumiditySettingsOpen(false);
+  }
+
+  function updateMockHumidity(humidity: number) {
+    setDevices((currentDevices) =>
+      currentDevices.map((device) =>
+        device.id === selectedDevice.id
+          ? {
+              ...device,
+              humidity,
+              lastUpdated: "Demo reading · Just now",
+            }
+          : device
+      )
+    );
   }
 
   function addMockDevice(name: string, location: string) {
@@ -136,17 +155,14 @@ export default function App() {
       humidity: randomValue(45, 55, 1),
       airQuality: "Good",
       lastUpdated: "Mock readings · Just now",
-      humidityControl: {
-        applianceType: "none",
-        automaticEnabled: false,
-        activationHumidity: 40,
-        shutdownHumidity: 45,
-        highHumidityLimit: null,
-        confirmationPeriodSeconds: 300,
-        requiredConsecutiveReadings: 3,
-        minimumOffTimeMinutes: 10,
-        maximumRuntimeMinutes: 120,
-      },
+      humidityControlMode: "unknown",
+      humidificationAvailable: null,
+      dehumidificationAvailable: null,
+      humidificationStatus: "unknown",
+      dehumidificationStatus: "unknown",
+      sensorHealth: "unknown",
+      applianceHealth: "unknown",
+      humidityControl: { ...DEFAULT_HUMIDITY_CONTROL_CONFIG },
     };
 
     setDevices((currentDevices) => [...currentDevices, newDevice]);
@@ -309,6 +325,7 @@ export default function App() {
                 onSearchChange={setSearch}
                 onSelectDevice={setSelectedDeviceId}
                 onRenameDevice={openRename}
+                onMockHumidityChange={updateMockHumidity}
                 onConfigureHumidity={() => {
                   setSettingsMessage("");
                   setHumiditySettingsOpen(true);

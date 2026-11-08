@@ -1,6 +1,6 @@
 import type { Device, HumidityControlConfig } from "../types/device";
 
-export type HumidityStatus = "Too Dry" | "Within Target" | "Too Humid" | "Not configured" | "Unavailable";
+export type HumidityStatus = "Too Dry" | "Normal" | "Too Humid" | "Unavailable";
 
 export function getHumidityStatus(device: Device): HumidityStatus {
   const { humidity, humidityControl } = device;
@@ -15,43 +15,24 @@ export function getHumidityStatus(device: Device): HumidityStatus {
     return "Unavailable";
   }
 
-  if (humidityControl.applianceType === "humidifier") {
-    if (humidity < humidityControl.activationHumidity) {
-      return "Too Dry";
-    }
-    if (
-      humidityControl.highHumidityLimit !== null &&
-      humidity >= humidityControl.highHumidityLimit
-    ) {
-      return "Too Humid";
-    }
-    return "Within Target";
+  if (humidity < humidityControl.lowHumidityActivation) {
+    return "Too Dry";
+  }
+  if (humidity > humidityControl.highHumidityActivation) {
+    return "Too Humid";
   }
 
-  if (humidityControl.applianceType === "dehumidifier") {
-    if (humidity > humidityControl.activationHumidity) {
-      return "Too Humid";
-    }
-    if (humidity <= humidityControl.shutdownHumidity) {
-      return "Too Dry";
-    }
-    return "Within Target";
-  }
-
-  return "Not configured";
+  return "Normal";
 }
 
 export function validateHumidityControlConfig(
   config: HumidityControlConfig
 ): string | null {
-  if (config.applianceType === "none" && config.automaticEnabled) {
-    return "Automatic control cannot be enabled without an assigned appliance.";
-  }
-
   const humidityValues = [
-    config.activationHumidity,
-    config.shutdownHumidity,
-    ...(config.highHumidityLimit === null ? [] : [config.highHumidityLimit]),
+    config.lowHumidityActivation,
+    config.humidificationStop,
+    config.dehumidificationStop,
+    config.highHumidityActivation,
   ];
   if (
     humidityValues.some(
@@ -61,21 +42,12 @@ export function validateHumidityControlConfig(
     return "Humidity thresholds must be between 0 and 100% RH.";
   }
 
-  if (config.applianceType === "humidifier") {
-    if (
-      config.highHumidityLimit === null ||
-      config.activationHumidity >= config.shutdownHumidity ||
-      config.shutdownHumidity >= config.highHumidityLimit
-    ) {
-      return "For a humidifier, activation must be below the stop threshold, which must be below the high-humidity safety limit.";
-    }
-  }
-
   if (
-    config.applianceType === "dehumidifier" &&
-    config.shutdownHumidity >= config.activationHumidity
+    config.lowHumidityActivation >= config.humidificationStop ||
+    config.humidificationStop >= config.dehumidificationStop ||
+    config.dehumidificationStop >= config.highHumidityActivation
   ) {
-    return "For a dehumidifier, the stop threshold must be below the activation threshold.";
+    return "Thresholds must be ordered: low activation, humidification stop, dehumidification stop, then high activation.";
   }
 
   if (
@@ -94,13 +66,7 @@ export function validateHumidityControlConfig(
   return null;
 }
 
-export function hasHighHumidityAlert(device: Device): boolean {
-  return (
-    device.online &&
-    device.humidityControl.applianceType === "humidifier" &&
-    device.humidity !== null &&
-    Number.isFinite(device.humidity) &&
-    device.humidityControl.highHumidityLimit !== null &&
-    device.humidity >= device.humidityControl.highHumidityLimit
-  );
+export function hasHumidityAlert(device: Device): boolean {
+  const status = getHumidityStatus(device);
+  return status === "Too Dry" || status === "Too Humid";
 }

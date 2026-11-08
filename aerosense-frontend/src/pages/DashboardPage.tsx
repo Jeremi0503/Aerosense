@@ -1,8 +1,8 @@
 import StatCard from "../components/StatCard";
-import { chartValues } from "../data/devices";
+import { humidityChartValues } from "../data/devices";
 import type { Device } from "../types/device";
 import { getAirQualityClass, getStatusDot } from "../utils/devicePresentation";
-import { getHumidityStatus, hasHighHumidityAlert } from "../utils/humidityControl";
+import { getHumidityStatus, hasHumidityAlert } from "../utils/humidityControl";
 
 type DashboardPageProps = {
   filteredDevices: Device[];
@@ -15,6 +15,7 @@ type DashboardPageProps = {
   onSearchChange: (search: string) => void;
   onSelectDevice: (deviceId: string) => void;
   onRenameDevice: () => void;
+  onMockHumidityChange: (humidity: number) => void;
   onConfigureHumidity: () => void;
   settingsMessage: string;
 };
@@ -30,6 +31,7 @@ export default function DashboardPage({
   onSearchChange,
   onSelectDevice,
   onRenameDevice,
+  onMockHumidityChange,
   onConfigureHumidity,
   settingsMessage,
 }: DashboardPageProps) {
@@ -37,6 +39,35 @@ export default function DashboardPage({
   const cardBackground = darkMode
     ? "border-slate-800 bg-slate-900"
     : "border-slate-200 bg-white";
+  const humidityConfig = selectedDevice.humidityControl;
+  const humidityModeLabels = {
+    idle: "NORMAL / IDLE",
+    humidifying: "HUMIDIFYING",
+    dehumidifying: "DEHUMIDIFYING",
+    disabled: "DISABLED",
+    fault: "FAULT",
+    unknown: "UNKNOWN · NO DEVICE FEEDBACK",
+  } as const;
+  const availabilityLabel = (available: boolean | null) =>
+    available === null ? "Unknown" : available ? "Available" : "Unavailable";
+  const applianceStateLabel = (state: "on" | "off" | "unknown") =>
+    state === "on" ? "Active" : state === "off" ? "Off" : "Unknown";
+  const demoMode =
+    !humidityConfig.automaticEnabled
+      ? "DISABLED"
+      : !selectedDevice.online ||
+          selectedDevice.humidity === null ||
+          !Number.isFinite(selectedDevice.humidity) ||
+          selectedDevice.humidity < 0 ||
+          selectedDevice.humidity > 100 ||
+          selectedDevice.sensorHealth === "fault" ||
+          selectedDevice.applianceHealth === "fault"
+        ? "FAULT"
+        : selectedDevice.humidity < humidityConfig.lowHumidityActivation
+          ? "HUMIDIFYING"
+          : selectedDevice.humidity > humidityConfig.highHumidityActivation
+            ? "DEHUMIDIFYING"
+            : "NORMAL / IDLE";
 
   return (
     <>
@@ -272,7 +303,7 @@ export default function DashboardPage({
                 Humidity status
               </p>
               <p className={`mt-2 font-bold ${
-                hasHighHumidityAlert(selectedDevice)
+                hasHumidityAlert(selectedDevice)
                   ? "text-amber-500"
                   : darkMode
                   ? "text-white"
@@ -290,26 +321,28 @@ export default function DashboardPage({
                   Humidity control
                 </p>
                 <p className={`mt-2 break-words font-semibold ${darkMode ? "text-white" : "text-slate-900"}`}>
-                  Appliance: {selectedDevice.humidityControl.applianceType}
+                  Operating mode: {humidityModeLabels[selectedDevice.humidityControlMode]}
                 </p>
                 <p className={`mt-1 break-words text-sm ${secondaryText}`}>
-                  Appliance state: Unknown — no device feedback available
+                  Automatic policy: {humidityConfig.automaticEnabled ? "Enabled in settings only" : "Disabled"}
                 </p>
                 <p className={`mt-1 break-words text-sm ${secondaryText}`}>
-                  Automatic control: {selectedDevice.humidityControl.automaticEnabled ? "Enabled in settings only" : "Disabled"}
+                  Humidification: {applianceStateLabel(selectedDevice.humidificationStatus)} ·{" "}
+                  {availabilityLabel(selectedDevice.humidificationAvailable)}
                 </p>
-                {selectedDevice.humidityControl.applianceType !== "none" && (
-                  <>
-                    <p className={`mt-1 text-sm ${secondaryText}`}>
-                      {selectedDevice.humidityControl.applianceType === "humidifier"
-                        ? `Starts below ${selectedDevice.humidityControl.activationHumidity}% RH; stops at ${selectedDevice.humidityControl.shutdownHumidity}% RH; safety limit ${selectedDevice.humidityControl.highHumidityLimit}% RH`
-                        : `Starts above ${selectedDevice.humidityControl.activationHumidity}% RH; stops at ${selectedDevice.humidityControl.shutdownHumidity}% RH`}
-                    </p>
-                    <p className={`mt-1 text-sm ${secondaryText}`}>
-                      {selectedDevice.humidityControl.confirmationPeriodSeconds}s confirmation · {selectedDevice.humidityControl.requiredConsecutiveReadings} valid readings · {selectedDevice.humidityControl.minimumOffTimeMinutes} min minimum off · {selectedDevice.humidityControl.maximumRuntimeMinutes} min maximum runtime
-                    </p>
-                  </>
-                )}
+                <p className={`mt-1 break-words text-sm ${secondaryText}`}>
+                  Dehumidification: {applianceStateLabel(selectedDevice.dehumidificationStatus)} ·{" "}
+                  {availabilityLabel(selectedDevice.dehumidificationAvailable)}
+                </p>
+                <p className={`mt-1 break-words text-sm ${secondaryText}`}>
+                  Sensor health: {selectedDevice.sensorHealth} · Appliance health: {selectedDevice.applianceHealth}
+                </p>
+                <p className={`mt-2 text-sm ${secondaryText}`}>
+                  Starts below {humidityConfig.lowHumidityActivation}% RH; humidification stops at {humidityConfig.humidificationStop}% RH. Dehumidification stops at {humidityConfig.dehumidificationStop}% RH; starts above {humidityConfig.highHumidityActivation}% RH.
+                </p>
+                <p className={`mt-1 text-sm ${secondaryText}`}>
+                  {humidityConfig.confirmationPeriodSeconds}s confirmation · {humidityConfig.requiredConsecutiveReadings} valid readings · {humidityConfig.minimumOffTimeMinutes} min minimum off · {humidityConfig.maximumRuntimeMinutes} min maximum runtime
+                </p>
               </div>
               <button
                 type="button"
@@ -323,9 +356,9 @@ export default function DashboardPage({
                 Configure
               </button>
             </div>
-            {hasHighHumidityAlert(selectedDevice) && (
+            {hasHumidityAlert(selectedDevice) && (
               <p role="alert" className="mt-3 rounded-lg bg-amber-500/10 p-3 text-sm text-amber-600">
-                High humidity safety limit reached. Device-side shutdown is not connected in this prototype.
+                Humidity is {getHumidityStatus(selectedDevice) === "Too Dry" ? "below" : "above"} the configured operating range. This prototype does not control appliances.
               </p>
             )}
             {settingsMessage && (
@@ -333,6 +366,48 @@ export default function DashboardPage({
                 {settingsMessage}
               </p>
             )}
+          </div>
+
+          <div className={`mt-4 rounded-xl border p-3 sm:p-4 ${darkMode ? "border-slate-800 bg-slate-950" : "border-slate-200 bg-slate-50"}`}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className={`text-xs font-medium uppercase tracking-wide ${secondaryText}`}>
+                  Demo control preview
+                </p>
+                <p className={`mt-1 font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
+                  Proposed mode: {demoMode}
+                </p>
+              </div>
+              <label className={`flex items-center gap-2 text-sm ${secondaryText}`}>
+                Mock humidity
+                <input
+                  type="number"
+                  aria-label="Set mock humidity"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={selectedDevice.humidity ?? ""}
+                  disabled={selectedDevice.humidity === null}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (event.target.value !== "" && Number.isFinite(value) && value >= 0 && value <= 100) {
+                      onMockHumidityChange(value);
+                    }
+                  }}
+                  className={`w-20 rounded-lg border px-2 py-1.5 ${
+                    darkMode
+                      ? "border-slate-700 bg-slate-900 text-white"
+                      : "border-slate-200 bg-white text-slate-900"
+                  }`}
+                />
+                % RH
+              </label>
+            </div>
+            <p className={`mt-2 text-xs ${secondaryText}`}>
+              Adjust the mock reading to preview the threshold decision. This is
+              not a live controller: it does not operate appliances or simulate
+              confirmation periods, off-time, or runtime limits.
+            </p>
           </div>
 
           <p className={`mt-4 text-xs ${secondaryText}`}>
@@ -345,42 +420,80 @@ export default function DashboardPage({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h4 className={`text-lg font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
-              CO₂ Trend
+              Humidity Trend
             </h4>
             <p className={`text-sm ${secondaryText}`}>
-              Placeholder values only; historical sensor readings are not connected.
+              Illustrative sample values only; device history is not connected.
             </p>
           </div>
           <span className={`text-xs font-medium ${secondaryText}`}>
-            Last 12 readings
+            Recent sample readings · % RH
           </span>
         </div>
 
         <div className="mt-5 overflow-x-auto rounded-xl sm:mt-6">
-          <div className="relative h-56 min-w-[32rem] sm:h-64 sm:min-w-0">
-            <div className="absolute inset-0 flex flex-col justify-between">
+          <div
+            className="relative h-56 min-w-[32rem] sm:h-64 sm:min-w-0"
+            role="img"
+            aria-label={`Illustrative humidity chart with a target range from ${humidityConfig.lowHumidityActivation} to ${humidityConfig.highHumidityActivation} percent relative humidity`}
+          >
+            <div className="absolute inset-x-0 top-0 bottom-6">
+              <div
+                className={`absolute inset-x-0 ${
+                  darkMode ? "bg-emerald-500/10" : "bg-emerald-100/70"
+                }`}
+                style={{
+                  bottom: `${humidityConfig.lowHumidityActivation}%`,
+                  height: `${humidityConfig.highHumidityActivation - humidityConfig.lowHumidityActivation}%`,
+                }}
+              />
+              {[humidityConfig.lowHumidityActivation, humidityConfig.highHumidityActivation].map(
+                (threshold, index) => (
+                  <div
+                    key={threshold}
+                    className={`absolute inset-x-0 z-10 border-t-2 border-dashed ${
+                      index === 0 ? "border-amber-500" : "border-sky-500"
+                    }`}
+                    style={{ bottom: `${threshold}%` }}
+                  />
+                )
+              )}
+              <div className="absolute inset-0 flex flex-col justify-between">
               {[0, 1, 2, 3, 4].map((line) => (
                 <div
                   key={line}
                   className={`border-t ${darkMode ? "border-slate-800" : "border-slate-200"}`}
                 />
               ))}
-            </div>
-            <div className="absolute inset-0 flex items-end gap-2 px-2 pb-1">
-              {chartValues.map((value, index) => (
+              </div>
+              <div className="absolute inset-0 flex items-end gap-2 px-2">
+              {humidityChartValues.map((value, index) => (
                 <div
                   key={index}
-                  className="flex flex-1 flex-col items-center justify-end gap-2"
+                  className="flex h-full flex-1 items-end justify-center"
                 >
                   <div
-                    className="w-full max-w-8 rounded-t-lg bg-emerald-500 transition-all hover:bg-emerald-400"
-                    style={{ height: `${value * 2.4}px` }}
+                    className="w-full max-w-8 rounded-t-lg bg-emerald-500/80 transition-all hover:bg-emerald-400"
+                    style={{ height: `${value}%` }}
+                    title={`${value}% RH (sample)`}
                   />
-                  <span className={`text-[10px] ${secondaryText}`}>{index + 1}</span>
                 </div>
+              ))}
+              </div>
+            </div>
+            <div className="absolute inset-x-2 bottom-0 flex justify-between">
+              {humidityChartValues.map((_, index) => (
+                <span key={index} className={`text-[10px] ${secondaryText}`}>{index + 1}</span>
               ))}
             </div>
           </div>
+        </div>
+        <div className={`mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs ${secondaryText}`}>
+          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />Sample humidity</span>
+          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-500" />Low activation: {humidityConfig.lowHumidityActivation}%</span>
+          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-sky-500" />High activation: {humidityConfig.highHumidityActivation}%</span>
+          <span>Stops at {humidityConfig.humidificationStop}% / {humidityConfig.dehumidificationStop}% RH</span>
+          <span>Target band: {humidityConfig.lowHumidityActivation}–{humidityConfig.highHumidityActivation}% RH</span>
         </div>
       </section>
     </>

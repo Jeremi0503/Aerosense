@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
 import type { Device } from "../types/device";
 import { getAirQualityClass, getStatusDot } from "../utils/devicePresentation";
-import { getHumidityStatus, hasHighHumidityAlert } from "../utils/humidityControl";
+import { getHumidityStatus, hasHumidityAlert } from "../utils/humidityControl";
 
 type DevicesPageProps = {
   devices: Device[];
@@ -94,15 +94,27 @@ export default function DevicesPage({
                 </p>
               </div>
               <div className={`rounded-xl p-3 ${darkMode ? "bg-slate-950" : "bg-slate-50"}`}>
+                <p className={`text-xs ${secondaryText}`}>Temperature</p>
+                <p className={`mt-1 break-words text-sm font-bold sm:text-base ${darkMode ? "text-white" : "text-slate-900"}`}>
+                  {device.temperature === null ? "--" : `${device.temperature} °C`}
+                </p>
+              </div>
+              <div className={`rounded-xl p-3 ${darkMode ? "bg-slate-950" : "bg-slate-50"}`}>
+                <p className={`text-xs ${secondaryText}`}>PM10</p>
+                <p className={`mt-1 break-words text-sm font-bold sm:text-base ${darkMode ? "text-white" : "text-slate-900"}`}>
+                  {device.pm10 === null ? "--" : `${device.pm10} µg/m³`}
+                </p>
+              </div>
+              <div className={`rounded-xl p-3 ${darkMode ? "bg-slate-950" : "bg-slate-50"}`}>
                 <p className={`text-xs ${secondaryText}`}>Humidity</p>
                 <p className={`mt-1 break-words text-sm font-bold sm:text-base ${darkMode ? "text-white" : "text-slate-900"}`}>
                   {device.humidity === null ? "--" : `${device.humidity}% RH`}
                 </p>
               </div>
               <div className={`rounded-xl p-3 ${darkMode ? "bg-slate-950" : "bg-slate-50"}`}>
-                <p className={`text-xs ${secondaryText}`}>Humidity status</p>
+                <p className={`text-xs ${secondaryText}`}>Humidity classification</p>
                 <p className={`mt-1 font-bold ${
-                  hasHighHumidityAlert(device)
+                  hasHumidityAlert(device)
                     ? "text-amber-500"
                     : darkMode
                     ? "text-white"
@@ -113,7 +125,24 @@ export default function DevicesPage({
               </div>
             </div>
             <p className={`mt-4 break-words text-xs ${secondaryText}`}>
-              Appliance: {device.humidityControl.applianceType} · State: Unknown (no device feedback)
+              Control mode: {device.humidityControlMode.toUpperCase()}
+            </p>
+            <p className={`mt-1 break-words text-xs ${secondaryText}`}>
+              Humidifier: {device.humidificationStatus} ·{" "}
+              {device.humidificationAvailable === null
+                ? "availability unknown"
+                : device.humidificationAvailable
+                ? "available"
+                : "unavailable"}
+              {" · "}Dehumidifier: {device.dehumidificationStatus} ·{" "}
+              {device.dehumidificationAvailable === null
+                ? "availability unknown"
+                : device.dehumidificationAvailable
+                ? "available"
+                : "unavailable"}
+            </p>
+            <p className={`mt-1 break-words text-xs ${secondaryText}`}>
+              Sensor health: {device.sensorHealth} · Appliance health: {device.applianceHealth}
             </p>
           </button>
         ))}
