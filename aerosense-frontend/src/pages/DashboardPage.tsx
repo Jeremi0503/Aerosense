@@ -71,24 +71,51 @@ export default function DashboardPage({
 
   return (
     <>
-      <section className="mb-6 sm:mb-8">
-        <div className="mb-2 flex items-center gap-2">
-          <span className={`h-2.5 w-2.5 rounded-full ${warningDevices > 0 ? "bg-amber-500" : "bg-emerald-500"}`} />
-          <p className={`text-sm font-medium ${secondaryText}`}>
-            {warningDevices > 0 ? `${warningDevices} device${warningDevices === 1 ? "" : "s"} need attention` : "System is running normally"}
-          </p>
-        </div>
+      <section
+        className={`relative mb-6 overflow-hidden rounded-[28px] border p-5 sm:mb-8 sm:p-8 ${
+          darkMode
+            ? "border-slate-800 bg-slate-900"
+            : "border-[#dfeaf6] bg-[linear-gradient(135deg,#edf6ff_0%,#f9fcff_65%,#eaf7ff_100%)]"
+        }`}
+      >
+        <div className="absolute -right-24 -top-32 h-72 w-72 rounded-full bg-blue-400/10 blur-3xl" />
+        <div className="relative grid gap-6 lg:grid-cols-[1fr_260px] lg:items-center">
+          <div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-blue-600">
+              <span className={`h-2 w-2 rounded-full ${warningDevices > 0 ? "bg-amber-500" : "bg-cyan-400"}`} />
+              Smart environment
+            </div>
+            <h3
+              className={`max-w-xl text-3xl font-bold leading-tight tracking-tight sm:text-[42px] ${
+                darkMode ? "text-white" : "text-[#10265f]"
+              }`}
+            >
+              Breathe smarter with <span className="text-blue-600">AeroSense</span>
+            </h3>
+            <p className={`mt-3 max-w-xl text-sm leading-6 sm:text-base ${secondaryText}`}>
+              Monitor every room and keep your indoor environment comfortable with live air-quality intelligence.
+            </p>
+          </div>
 
-        <h3
-          className={`text-2xl font-bold tracking-tight sm:text-3xl ${
-            darkMode ? "text-white" : "text-slate-900"
-          }`}
-        >
-          Welcome to AeroSense
-        </h3>
-        <p className={`mt-2 max-w-2xl ${secondaryText}`}>
-          Monitor the air quality of every connected room from one dashboard.
-        </p>
+          <div
+            className={`relative mx-auto w-full max-w-[250px] rounded-[26px] border p-5 shadow-[0_18px_45px_rgba(30,94,180,0.14)] ${
+              darkMode ? "border-slate-700 bg-slate-800" : "border-white bg-white"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <img src="/aerosense-logo.png" alt="AeroSense" className="h-11 w-11 rounded-full object-contain" />
+              <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-[10px] font-bold text-cyan-600">LIVE</span>
+            </div>
+            <p className={`mt-5 text-xs font-semibold ${secondaryText}`}>Indoor comfort</p>
+            <p className={`mt-1 text-3xl font-bold ${darkMode ? "text-white" : "text-[#10265f]"}`}>
+              {selectedDevice.humidity === null ? "--" : selectedDevice.humidity.toFixed(0)}
+              <span className="ml-1 text-base text-blue-500">% RH</span>
+            </p>
+            <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+              <div className="h-full w-3/5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600" />
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="mb-6 grid grid-cols-2 gap-3 sm:mb-8 sm:gap-4 xl:grid-cols-4">
@@ -97,7 +124,7 @@ export default function DashboardPage({
           value={String(totalDevices)}
           unit="devices"
           icon="◉"
-          accent={darkMode ? "bg-emerald-500/15 text-emerald-300" : "bg-emerald-50 text-emerald-600"}
+          accent={darkMode ? "bg-blue-500/15 text-blue-300" : "bg-blue-50 text-blue-600"}
           darkMode={darkMode}
         />
         <StatCard
@@ -145,8 +172,8 @@ export default function DashboardPage({
               placeholder="Search devices..."
               className={`w-full rounded-xl border px-4 py-2.5 text-sm outline-none sm:w-56 ${
                 darkMode
-                  ? "border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-emerald-500"
-                  : "border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:border-emerald-500"
+                  ? "border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-blue-500"
+                  : "border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:border-blue-500"
               }`}
             />
           </div>
@@ -163,8 +190,8 @@ export default function DashboardPage({
                   className={`w-full rounded-xl border p-4 text-left transition ${
                     active
                       ? darkMode
-                        ? "border-emerald-500/50 bg-emerald-500/10"
-                        : "border-emerald-300 bg-emerald-50"
+                        ? "border-blue-500/50 bg-blue-500/10"
+                        : "border-blue-300 bg-blue-50"
                       : darkMode
                       ? "border-slate-800 hover:border-slate-700 hover:bg-slate-800/50"
                       : "border-slate-200 hover:bg-slate-50"
@@ -209,7 +236,7 @@ export default function DashboardPage({
             <div>
               <div className="flex items-center gap-2">
                 <span className={`h-2.5 w-2.5 rounded-full ${getStatusDot(selectedDevice.online)}`} />
-                <span className={`text-xs font-medium ${selectedDevice.online ? "text-emerald-500" : secondaryText}`}>
+                <span className={`text-xs font-medium ${selectedDevice.online ? "text-blue-500" : secondaryText}`}>
                   {selectedDevice.online ? "Online" : "Offline"}
                 </span>
               </div>
@@ -362,7 +389,7 @@ export default function DashboardPage({
               </p>
             )}
             {settingsMessage && (
-              <p role="status" className="mt-3 text-sm text-emerald-600">
+              <p role="status" className="mt-3 text-sm text-blue-600">
                 {settingsMessage}
               </p>
             )}
@@ -440,7 +467,7 @@ export default function DashboardPage({
             <div className="absolute inset-x-0 top-0 bottom-6">
               <div
                 className={`absolute inset-x-0 ${
-                  darkMode ? "bg-emerald-500/10" : "bg-emerald-100/70"
+                  darkMode ? "bg-blue-500/10" : "bg-blue-100/70"
                 }`}
                 style={{
                   bottom: `${humidityConfig.lowHumidityActivation}%`,
@@ -473,7 +500,7 @@ export default function DashboardPage({
                   className="flex h-full flex-1 items-end justify-center"
                 >
                   <div
-                    className="w-full max-w-8 rounded-t-lg bg-emerald-500/80 transition-all hover:bg-emerald-400"
+                    className="w-full max-w-8 rounded-t-lg bg-blue-500/80 transition-all hover:bg-blue-400"
                     style={{ height: `${value}%` }}
                     title={`${value}% RH (sample)`}
                   />
@@ -489,7 +516,7 @@ export default function DashboardPage({
           </div>
         </div>
         <div className={`mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs ${secondaryText}`}>
-          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />Sample humidity</span>
+          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-blue-500" />Sample humidity</span>
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-500" />Low activation: {humidityConfig.lowHumidityActivation}%</span>
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-sky-500" />High activation: {humidityConfig.highHumidityActivation}%</span>
           <span>Stops at {humidityConfig.humidificationStop}% / {humidityConfig.dehumidificationStop}% RH</span>

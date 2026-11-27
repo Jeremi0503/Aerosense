@@ -20,7 +20,7 @@ export default function StatCard({
       className={`min-w-0 rounded-2xl border p-3 shadow-sm sm:p-5 ${
         darkMode
           ? "border-slate-800 bg-slate-900"
-          : "border-slate-200 bg-white"
+          : "border-[#e2ebf5] bg-white"
       }`}
     >
       <div className="flex min-w-0 items-center justify-between gap-2">

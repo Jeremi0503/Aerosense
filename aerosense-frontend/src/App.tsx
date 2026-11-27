@@ -5,9 +5,8 @@ import DevicesPage from "./pages/DevicesPage";
 import AddMockDeviceModal from "./components/AddMockDeviceModal";
 import HumidityControlModal from "./components/HumidityControlModal";
 import RenameDeviceModal from "./components/RenameDeviceModal";
-import { initialDevices } from "./data/devices";
+import { getDemoHumidityControl, initialDevices } from "./data/devices";
 import {
-  DEFAULT_HUMIDITY_CONTROL_CONFIG,
   type AppPage,
   type Device,
   type HumidityControlConfig,
@@ -23,7 +22,12 @@ export default function App() {
     const saved = localStorage.getItem("airosense-dark-mode");
     return saved === "true";
   });
-  const [devices, setDevices] = useState<Device[]>(storedDeviceState.devices);
+  const [devices, setDevices] = useState<Device[]>(() =>
+    storedDeviceState.devices.map((device) => ({
+      ...device,
+      ...getDemoHumidityControl(device.humidity, device.online, device.humidityControl),
+    }))
+  );
   const [deviceStorageError, setDeviceStorageError] = useState(
     storedDeviceState.error
   );
@@ -118,7 +122,14 @@ export default function App() {
     setDevices((currentDevices) =>
       currentDevices.map((device) =>
         device.id === selectedDevice.id
-          ? { ...device, humidityControl: config }
+          ? {
+              ...device,
+              ...getDemoHumidityControl(
+                device.humidity,
+                device.online,
+                config
+              ),
+            }
           : device
       )
     );
@@ -139,6 +150,11 @@ export default function App() {
               ...device,
               humidity,
               lastUpdated: "Demo reading · Just now",
+              ...getDemoHumidityControl(
+                humidity,
+                device.online,
+                device.humidityControl
+              ),
             }
           : device
       )
@@ -196,6 +212,8 @@ export default function App() {
       const match = /^AS-(\d+)$/.exec(device.id);
       return match ? Math.max(highestId, Number(match[1])) : highestId;
     }, 0) + 1;
+    const humidity = randomValue(32, 72, 1);
+    const humidityControl = getDemoHumidityControl(humidity);
     const newDevice: Device = {
       id: `AS-${String(nextId).padStart(4, "0")}`,
       name,
@@ -205,17 +223,17 @@ export default function App() {
       pm25: randomValue(profile.pm25[0], profile.pm25[1], 1),
       pm10: randomValue(profile.pm10[0], profile.pm10[1], 1),
       temperature: randomValue(21, 24, 1),
-      humidity: randomValue(45, 55, 1),
+      humidity,
       airQuality: profile.airQuality,
       lastUpdated: "Mock readings · Just now",
-      humidityControlMode: "unknown",
-      humidificationAvailable: null,
-      dehumidificationAvailable: null,
-      humidificationStatus: "unknown",
-      dehumidificationStatus: "unknown",
-      sensorHealth: "unknown",
-      applianceHealth: "unknown",
-      humidityControl: { ...DEFAULT_HUMIDITY_CONTROL_CONFIG },
+      humidityControlMode: humidityControl.humidityControlMode,
+      humidificationAvailable: humidityControl.humidificationAvailable,
+      dehumidificationAvailable: humidityControl.dehumidificationAvailable,
+      humidificationStatus: humidityControl.humidificationStatus,
+      dehumidificationStatus: humidityControl.dehumidificationStatus,
+      sensorHealth: humidityControl.sensorHealth,
+      applianceHealth: humidityControl.applianceHealth,
+      humidityControl: humidityControl.humidityControl,
     };
 
     setDevices((currentDevices) => [...currentDevices, newDevice]);
@@ -226,7 +244,7 @@ export default function App() {
 
   const pageBackground = darkMode
     ? "bg-slate-950 text-slate-100"
-    : "bg-slate-50 text-slate-900";
+    : "bg-[#f4f8fd] text-slate-900";
   const secondaryText = darkMode ? "text-slate-400" : "text-slate-500";
 
   return (
@@ -236,13 +254,15 @@ export default function App() {
           className={`hidden w-64 flex-col border-r p-5 md:flex ${
             darkMode
               ? "border-slate-800 bg-slate-900"
-              : "border-slate-200 bg-white"
+              : "border-[#e4edf8] bg-white"
           }`}
         >
           <div className="mb-8 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500 text-xl font-bold text-white">
-              A
-            </div>
+            <img
+              src="/aerosense-logo.png"
+              alt="AeroSense logo"
+              className="h-12 w-12 rounded-full object-contain"
+            />
             <div>
               <h1 className={`text-lg font-bold ${darkMode ? "text-white" : "text-slate-900"}`}>
                 AeroSense
@@ -263,7 +283,7 @@ export default function App() {
                   onClick={() => setActivePage(page)}
                   className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition ${
                     active
-                      ? "bg-emerald-500 text-white"
+                      ? "bg-blue-500 text-white"
                       : darkMode
                       ? "text-slate-300 hover:bg-slate-800"
                       : "text-slate-600 hover:bg-slate-100"
@@ -304,15 +324,22 @@ export default function App() {
             className={`sticky top-0 z-20 border-b backdrop-blur ${
               darkMode
                 ? "border-slate-800 bg-slate-950/90"
-                : "border-slate-200 bg-slate-50/90"
+                : "border-[#e4edf8] bg-white/90"
             }`}
           >
             <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4 md:px-8">
-              <div>
+              <div className="flex items-center gap-3">
+                <img
+                  src="/aerosense-logo.png"
+                  alt=""
+                  className="h-10 w-10 rounded-full object-contain md:hidden"
+                />
+                <div>
                 <p className={`hidden text-xs sm:block ${secondaryText}`}>Monitoring</p>
                 <h2 className={`text-lg font-bold sm:text-xl ${darkMode ? "text-white" : "text-slate-900"}`}>
                   {activePage}
                 </h2>
+                </div>
               </div>
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <button
@@ -332,13 +359,17 @@ export default function App() {
                 </button>
                 <div
                   aria-label="AeroSense profile"
-                  className={`flex h-10 w-10 items-center justify-center rounded-full font-semibold ${
+                  className={`flex h-10 w-10 items-center justify-center overflow-hidden rounded-full ${
                     darkMode
                       ? "bg-slate-800 text-slate-200"
                       : "bg-slate-200 text-slate-700"
                   }`}
                 >
-                  A
+                  <img
+                    src="/aerosense-logo.png"
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
                 </div>
               </div>
             </div>
@@ -402,7 +433,7 @@ export default function App() {
                       setActivePage("Devices");
                       setAddDeviceOpen(true);
                     }}
-                    className="mt-5 min-h-11 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                    className="mt-5 min-h-11 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
                   >
                     Add test device
                   </button>
@@ -453,7 +484,7 @@ export default function App() {
                 aria-current={active ? "page" : undefined}
                 className={`min-h-11 rounded-xl px-2 py-2.5 text-xs font-semibold sm:text-sm ${
                   active
-                    ? "bg-emerald-500 text-white"
+                    ? "bg-blue-500 text-white"
                     : darkMode
                     ? "text-slate-300"
                     : "text-slate-600"

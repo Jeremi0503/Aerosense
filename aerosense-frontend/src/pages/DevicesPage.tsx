@@ -38,7 +38,7 @@ export default function DevicesPage({
         <button
           type="button"
           onClick={onAddDevice}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 sm:w-auto"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add test device
@@ -70,7 +70,7 @@ export default function DevicesPage({
               <div className="flex items-center gap-2">
                 <span
                   className={`flex items-center gap-2 text-xs font-medium ${
-                    device.online ? "text-emerald-500" : secondaryText
+                    device.online ? "text-blue-500" : secondaryText
                   }`}
                 >
                   <span className={`h-2.5 w-2.5 rounded-full ${getStatusDot(device.online)}`} />
@@ -156,9 +156,30 @@ export default function DevicesPage({
                 </p>
               </div>
             </div>
-            <p className={`mt-4 break-words text-xs ${secondaryText}`}>
-              Control mode: {device.humidityControlMode.toUpperCase()}
-            </p>
+            <div className="mt-4 flex items-center justify-between gap-3">
+              <p className={`break-words text-xs ${secondaryText}`}>
+                Control mode
+              </p>
+              <p
+                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                  !device.online
+                    ? "bg-slate-100 text-slate-500"
+                    : device.humidityControlMode === "humidifying"
+                    ? "bg-cyan-100 text-cyan-700"
+                    : device.humidityControlMode === "dehumidifying"
+                    ? "bg-blue-100 text-blue-700"
+                    : "bg-emerald-100 text-emerald-700"
+                }`}
+              >
+                {!device.online
+                  ? "Offline"
+                  : device.humidityControlMode === "humidifying"
+                  ? "Humidifier Running"
+                  : device.humidityControlMode === "dehumidifying"
+                  ? "Dehumidifier Running"
+                  : "System Idle"}
+              </p>
+            </div>
             <p className={`mt-1 break-words text-xs ${secondaryText}`}>
               Humidifier: {device.humidificationStatus} ·{" "}
               {device.humidificationAvailable === null

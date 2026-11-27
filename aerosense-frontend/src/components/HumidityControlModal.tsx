@@ -226,7 +226,7 @@ export default function HumidityControlModal({
           <button
             type="button"
             onClick={save}
-            className="min-h-11 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600"
+            className="min-h-11 rounded-xl bg-blue-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-600"
           >
             Save settings
           </button>

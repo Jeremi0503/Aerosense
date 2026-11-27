@@ -78,8 +78,8 @@ export default function RenameDeviceModal({
           }}
           className={`mt-2 min-h-11 w-full rounded-xl border px-4 py-3 text-base outline-none sm:text-sm ${
             darkMode
-              ? "border-slate-700 bg-slate-950 text-white focus:border-emerald-500"
-              : "border-slate-200 bg-slate-50 text-slate-900 focus:border-emerald-500"
+              ? "border-slate-700 bg-slate-950 text-white focus:border-blue-500"
+              : "border-slate-200 bg-slate-50 text-slate-900 focus:border-blue-500"
           }`}
           placeholder="Example: 3rd Floor Room 305"
         />
@@ -100,7 +100,7 @@ export default function RenameDeviceModal({
           <button
             type="button"
             onClick={onSave}
-            className="min-h-11 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600"
+            className="min-h-11 rounded-xl bg-blue-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-600"
           >
             Save name
           </button>

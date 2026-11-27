@@ -76,7 +76,7 @@ export default function AlertsPage({
               <button
                 type="button"
                 onClick={() => onViewDevice(device.id)}
-                className="min-h-11 w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600 sm:w-auto"
+                className="min-h-11 w-full rounded-xl bg-blue-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-600 sm:w-auto"
               >
                 View Device
               </button>

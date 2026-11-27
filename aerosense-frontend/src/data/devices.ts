@@ -1,7 +1,66 @@
 import {
   DEFAULT_HUMIDITY_CONTROL_CONFIG,
   type Device,
+  type HumidityControlConfig,
 } from "../types/device";
+
+export function getDemoHumidityControl(
+  humidity: number | null,
+  online = true,
+  currentConfig: HumidityControlConfig = DEFAULT_HUMIDITY_CONTROL_CONFIG
+) {
+  const humidityControl = { ...currentConfig, automaticEnabled: true };
+
+  if (!online) {
+    return {
+      humidityControl,
+      humidityControlMode: "disabled" as const,
+      humidificationAvailable: true,
+      dehumidificationAvailable: true,
+      humidificationStatus: "off" as const,
+      dehumidificationStatus: "off" as const,
+      sensorHealth: "unknown" as const,
+      applianceHealth: "unknown" as const,
+    };
+  }
+
+  if (humidity !== null && humidity < humidityControl.lowHumidityActivation) {
+    return {
+      humidityControl,
+      humidityControlMode: "humidifying" as const,
+      humidificationAvailable: true,
+      dehumidificationAvailable: true,
+      humidificationStatus: "on" as const,
+      dehumidificationStatus: "off" as const,
+      sensorHealth: "ok" as const,
+      applianceHealth: "ok" as const,
+    };
+  }
+
+  if (humidity !== null && humidity > humidityControl.highHumidityActivation) {
+    return {
+      humidityControl,
+      humidityControlMode: "dehumidifying" as const,
+      humidificationAvailable: true,
+      dehumidificationAvailable: true,
+      humidificationStatus: "off" as const,
+      dehumidificationStatus: "on" as const,
+      sensorHealth: "ok" as const,
+      applianceHealth: "ok" as const,
+    };
+  }
+
+  return {
+    humidityControl,
+    humidityControlMode: "idle" as const,
+    humidificationAvailable: true,
+    dehumidificationAvailable: true,
+    humidificationStatus: "off" as const,
+    dehumidificationStatus: "off" as const,
+    sensorHealth: "ok" as const,
+    applianceHealth: "ok" as const,
+  };
+}
 
 export const initialDevices: Device[] = [
   {
@@ -13,17 +72,10 @@ export const initialDevices: Device[] = [
     pm25: 8,
     pm10: 16,
     temperature: 24.5,
-    humidity: 52,
+    humidity: 38,
     airQuality: "Good",
     lastUpdated: "Just now",
-    humidityControlMode: "unknown",
-    humidificationAvailable: null,
-    dehumidificationAvailable: null,
-    humidificationStatus: "unknown",
-    dehumidificationStatus: "unknown",
-    sensorHealth: "unknown",
-    applianceHealth: "unknown",
-    humidityControl: { ...DEFAULT_HUMIDITY_CONTROL_CONFIG },
+    ...getDemoHumidityControl(38, true),
   },
   {
     id: "AS-0002",
@@ -37,14 +89,7 @@ export const initialDevices: Device[] = [
     humidity: 55,
     airQuality: "Good",
     lastUpdated: "1 min ago",
-    humidityControlMode: "unknown",
-    humidificationAvailable: null,
-    dehumidificationAvailable: null,
-    humidificationStatus: "unknown",
-    dehumidificationStatus: "unknown",
-    sensorHealth: "unknown",
-    applianceHealth: "unknown",
-    humidityControl: { ...DEFAULT_HUMIDITY_CONTROL_CONFIG },
+    ...getDemoHumidityControl(55, true),
   },
   {
     id: "AS-0003",
@@ -58,14 +103,7 @@ export const initialDevices: Device[] = [
     humidity: 68,
     airQuality: "Moderate",
     lastUpdated: "2 mins ago",
-    humidityControlMode: "unknown",
-    humidificationAvailable: null,
-    dehumidificationAvailable: null,
-    humidificationStatus: "unknown",
-    dehumidificationStatus: "unknown",
-    sensorHealth: "unknown",
-    applianceHealth: "unknown",
-    humidityControl: { ...DEFAULT_HUMIDITY_CONTROL_CONFIG },
+    ...getDemoHumidityControl(68, true),
   },
   {
     id: "AS-0004",
@@ -79,14 +117,7 @@ export const initialDevices: Device[] = [
     humidity: 60,
     airQuality: "Moderate",
     lastUpdated: "18 mins ago",
-    humidityControlMode: "unknown",
-    humidificationAvailable: null,
-    dehumidificationAvailable: null,
-    humidificationStatus: "unknown",
-    dehumidificationStatus: "unknown",
-    sensorHealth: "unknown",
-    applianceHealth: "unknown",
-    humidityControl: { ...DEFAULT_HUMIDITY_CONTROL_CONFIG },
+    ...getDemoHumidityControl(60, false),
   },
 ];
 

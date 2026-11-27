@@ -109,7 +109,7 @@ export default function AddMockDeviceModal({
           <button
             type="button"
             onClick={submit}
-            className="min-h-11 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+            className="min-h-11 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             Add test device
           </button>
