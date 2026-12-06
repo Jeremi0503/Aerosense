@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
+import TankIndicators from "../components/TankIndicators";
 import type { Device } from "../types/device";
 import { getAirQualityClass, getStatusDot } from "../utils/devicePresentation";
 import { getHumidityStatus, hasHumidityAlert } from "../utils/humidityControl";
@@ -156,6 +157,7 @@ export default function DevicesPage({
                 </p>
               </div>
             </div>
+            <TankIndicators tankLevels={device.tankLevels} darkMode={darkMode} />
             <div className="mt-4 flex items-center justify-between gap-3">
               <p className={`break-words text-xs ${secondaryText}`}>
                 Control mode

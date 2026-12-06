@@ -47,10 +47,8 @@ export default function AddMockDeviceModal({
           Add a test device
         </h3>
         <p className={`mt-2 text-sm ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
-          This creates a sample device in the frontend only. It will not connect
-          to hardware or a backend. Its sample CO₂, PM2.5, and PM10 readings are
-          randomized to demonstrate good, moderate, and poor air-quality
-          states. It is saved in this browser.
+          Each test device gets random sample readings and a simulated fill level
+          for each water tank. The device is saved in this browser.
         </p>
 
         <label

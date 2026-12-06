@@ -5,7 +5,7 @@ import DevicesPage from "./pages/DevicesPage";
 import AddMockDeviceModal from "./components/AddMockDeviceModal";
 import HumidityControlModal from "./components/HumidityControlModal";
 import RenameDeviceModal from "./components/RenameDeviceModal";
-import { getDemoHumidityControl, initialDevices } from "./data/devices";
+import { getDemoHumidityControl, initialDevices, randomTankLevels } from "./data/devices";
 import {
   type AppPage,
   type Device,
@@ -225,6 +225,7 @@ export default function App() {
       temperature: randomValue(21, 24, 1),
       humidity,
       airQuality: profile.airQuality,
+      tankLevels: randomTankLevels(),
       lastUpdated: "Mock readings · Just now",
       humidityControlMode: humidityControl.humidityControlMode,
       humidificationAvailable: humidityControl.humidificationAvailable,

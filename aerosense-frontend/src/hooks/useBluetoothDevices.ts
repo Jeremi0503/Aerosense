@@ -60,6 +60,7 @@ export default function useBluetoothDevices({
         airQuality: "Unknown",
         lastUpdated: "Connected via Bluetooth",
         humidityControlMode: "unknown",
+        tankLevels: null,
         humidificationAvailable: null,
         dehumidificationAvailable: null,
         humidificationStatus: "unknown",

@@ -1,4 +1,5 @@
 import StatCard from "../components/StatCard";
+import TankIndicators from "../components/TankIndicators";
 import { humidityChartValues } from "../data/devices";
 import type { Device } from "../types/device";
 import { getAirQualityClass, getStatusDot } from "../utils/devicePresentation";
@@ -383,6 +384,7 @@ export default function DashboardPage({
                 Configure
               </button>
             </div>
+            <TankIndicators tankLevels={selectedDevice.tankLevels} darkMode={darkMode} />
             {hasHumidityAlert(selectedDevice) && (
               <p role="alert" className="mt-3 rounded-lg bg-amber-500/10 p-3 text-sm text-amber-600">
                 Humidity is {getHumidityStatus(selectedDevice) === "Too Dry" ? "below" : "above"} the configured operating range. This prototype does not control appliances.

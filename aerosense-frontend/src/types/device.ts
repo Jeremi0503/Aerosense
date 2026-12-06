@@ -50,6 +50,7 @@ export type Device = {
   dehumidificationAvailable: boolean | null;
   humidificationStatus: ApplianceState;
   dehumidificationStatus: ApplianceState;
+  tankLevels: { humidifier: number; dehumidifier: number } | null;
   sensorHealth: DeviceHealth;
   applianceHealth: DeviceHealth;
   humidityControl: HumidityControlConfig;

@@ -1,4 +1,4 @@
-import { initialDevices } from "../data/devices";
+import { initialDevices, randomTankLevels } from "../data/devices";
 import {
   DEFAULT_HUMIDITY_CONTROL_CONFIG,
   type ApplianceState,
@@ -156,6 +156,30 @@ function isAvailability(value: unknown): value is boolean | null {
   return value === null || typeof value === "boolean";
 }
 
+function isTankLevel(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100;
+}
+
+function loadTankLevels(device: Record<string, unknown>): Device["tankLevels"] {
+  const levels = device.tankLevels;
+  if (levels !== undefined) {
+    return isRecord(levels) && isTankLevel(levels.humidifier) && isTankLevel(levels.dehumidifier)
+      ? { humidifier: levels.humidifier, dehumidifier: levels.dehumidifier }
+      : null;
+  }
+  const full = device.tankFull;
+  if (isRecord(full) && typeof full.humidifier === "boolean" && typeof full.dehumidifier === "boolean") {
+    return {
+      humidifier: full.humidifier ? 100 : Math.floor(Math.random() * 100),
+      dehumidifier: full.dehumidifier ? 100 : Math.floor(Math.random() * 100),
+    };
+  }
+  // Older sample devices used AS-number IDs and had no tank readings.
+  return full === undefined && typeof device.id === "string" && /^AS-\d+$/.test(device.id)
+    ? randomTankLevels()
+    : null;
+}
+
 function migrateDevice(value: unknown): Device | null {
   if (!isRecord(value)) {
     return null;
@@ -197,6 +221,7 @@ function migrateDevice(value: unknown): Device | null {
     pm10: value.pm10,
     temperature: value.temperature,
     humidity: value.humidity,
+    tankLevels: loadTankLevels(value),
     airQuality,
     lastUpdated: value.lastUpdated,
     humidityControl,

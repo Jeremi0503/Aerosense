@@ -4,6 +4,13 @@ import {
   type HumidityControlConfig,
 } from "../types/device";
 
+export function randomTankLevels() {
+  return {
+    humidifier: Math.floor(Math.random() * 101),
+    dehumidifier: Math.floor(Math.random() * 101),
+  };
+}
+
 export function getDemoHumidityControl(
   humidity: number | null,
   online = true,
@@ -76,6 +83,7 @@ export const initialDevices: Device[] = [
     airQuality: "Good",
     lastUpdated: "Just now",
     ...getDemoHumidityControl(38, true),
+    tankLevels: { humidifier: 100, dehumidifier: 35 },
   },
   {
     id: "AS-0002",
@@ -90,6 +98,7 @@ export const initialDevices: Device[] = [
     airQuality: "Good",
     lastUpdated: "1 min ago",
     ...getDemoHumidityControl(55, true),
+    tankLevels: { humidifier: 65, dehumidifier: 100 },
   },
   {
     id: "AS-0003",
@@ -104,6 +113,7 @@ export const initialDevices: Device[] = [
     airQuality: "Moderate",
     lastUpdated: "2 mins ago",
     ...getDemoHumidityControl(68, true),
+    tankLevels: { humidifier: 20, dehumidifier: 72 },
   },
   {
     id: "AS-0004",
@@ -118,6 +128,7 @@ export const initialDevices: Device[] = [
     airQuality: "Moderate",
     lastUpdated: "18 mins ago",
     ...getDemoHumidityControl(60, false),
+    tankLevels: { humidifier: 100, dehumidifier: 100 },
   },
 ];
 
